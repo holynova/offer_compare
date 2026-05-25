@@ -1,0 +1,17 @@
+{
+  "name": "offer_compare",
+  "version": "1.0.0",
+  "description": "Offer 比较器和总包计算器",
+  "main": "app.js",
+  "scripts": {
+    "start": "python3 -m http.server 5174",
+    "test": "echo \"Static site: no automated tests\""
+  },
+  "keywords": [
+    "offer",
+    "salary",
+    "calculator"
+  ],
+  "author": "holynova",
+  "license": "MIT"
+}

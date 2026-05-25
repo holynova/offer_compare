@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Offer 比较神器</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="workspace">
+        <aside class="panel guide-panel" aria-label="决策向导">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Offer Lens</p>
+              <h1>Offer 比较神器</h1>
+            </div>
+            <button class="icon-button" id="resetDemo" title="恢复示例数据" aria-label="恢复示例数据">
+              <i data-lucide="rotate-ccw"></i>
+            </button>
+          </div>
+
+          <div class="question-box">
+            <div class="question-topline">
+              <span id="questionStep">1 / 7</span>
+              <div class="progress-track"><span id="progressBar"></span></div>
+            </div>
+            <h2 id="questionTitle"></h2>
+            <p id="questionHint"></p>
+            <div class="question-actions">
+              <button class="ghost-button" id="prevQuestion">
+                <i data-lucide="chevron-left"></i>
+                上一步
+              </button>
+              <button class="primary-button" id="nextQuestion">
+                下一步
+                <i data-lucide="chevron-right"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="strategy">
+            <h2>取舍建议</h2>
+            <ul id="adviceList"></ul>
+          </div>
+        </aside>
+
+        <section class="main-panel">
+          <div class="toolbar">
+            <div>
+              <p class="eyebrow">Compare</p>
+              <h2>多 Offer 总包与质量评分</h2>
+            </div>
+            <div class="toolbar-actions">
+              <a class="repo-link" href="https://github.com/holynova/offer_compare" target="_blank" rel="noreferrer">
+                <i data-lucide="github"></i>
+                GitHub
+              </a>
+              <button class="ghost-button" id="addOffer">
+                <i data-lucide="plus"></i>
+                添加 Offer
+              </button>
+            </div>
+          </div>
+
+          <section class="summary-grid" id="summaryGrid"></section>
+
+          <section class="editor-area">
+            <div class="offer-tabs" id="offerTabs" role="tablist"></div>
+            <form class="offer-form" id="offerForm"></form>
+          </section>
+
+          <section class="charts-grid">
+            <div class="chart-panel wide">
+              <div class="section-heading">
+                <h2>五年总包变化</h2>
+                <div class="segmented" role="group" aria-label="总包场景">
+                  <button data-scenario="worst">最坏</button>
+                  <button data-scenario="average" class="active">平均</button>
+                  <button data-scenario="best">最好</button>
+                </div>
+              </div>
+              <div class="chart-wrap"><canvas id="lineChart"></canvas></div>
+            </div>
+
+            <div class="chart-panel">
+              <div class="section-heading">
+                <h2>现金与权益</h2>
+              </div>
+              <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+            </div>
+
+            <div class="chart-panel">
+              <div class="section-heading">
+                <h2>维度雷达</h2>
+              </div>
+              <div class="chart-wrap"><canvas id="radarChart"></canvas></div>
+            </div>
+          </section>
+        </section>
+      </section>
+    </main>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
