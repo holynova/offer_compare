@@ -1,10 +1,19 @@
+import { exportPlans, readPlans } from './backup.js'
 import { blankOffer, compare, presets, scenarios } from './finance.js'
 import { examples } from './example.js'
 import { comparison, csv } from './comparison.js'
 import { forecast } from './charts.js'
 import { remember, lastChange, replay, clearHistory } from './changes.js'
 import { getDraft, setDraft, restoreDraft } from './drafts.js'
-import { closeButton, commitSalary, editor, preferences, preview, readOffer } from './editor.js'
+import {
+  closeButton,
+  commitSalary,
+  editor,
+  preferences,
+  preview,
+  readOffer,
+  validInput,
+} from './editor.js?v=2.1.1'
 import { control, esc, icon, offerLabel, segment, yuan } from './ui.js'
 
 const $ = (id) => document.getElementById(id)
@@ -253,6 +262,7 @@ function render() {
         <button data-act="more" class="workspace" aria-expanded="false">${data.demo ? '示例数据' : '我的方案'}${icon('chevron-down', 14)}</button>
         <div class="menu" hidden>
           <button data-act="mine">${icon(data.demo ? 'briefcase-business' : 'check')}我的方案 · ${data.mine.length} 份</button>
+          <button data-act="transfer">${icon('download')}备份与迁移</button>
           <button data-act="demo">${icon(data.demo ? 'check' : 'file-text')}示例数据 · ${data.samples.length} 份</button>
           ${data.demo && JSON.stringify(data.samples.map(({ id, ...o }) => o)) !== JSON.stringify(examples) ? `<button data-act="reset">${icon('rotate-ccw')}重置示例</button>` : ''}
         </div>
@@ -415,23 +425,75 @@ function help(back = false) {
     <p>按<a href="https://www.chinatax.gov.cn/n810219/n810744/n3752930/n3752974/c3970366/content.html" target="_blank" rel="noreferrer">个人所得税法</a>，年减除费用 6 万元，再扣个人缴费和专项附加扣除。<a href="https://shanghai.chinatax.gov.cn/tax/zcfw/rdwd/202501/t474844.html" target="_blank" rel="noreferrer">符合条件的全年一次性奖金</a>可启用择低，至 2027 年底，之后按合并估算。未计其他收入、部分年度和特殊优惠。实际以工资单和汇算为准。</p>
     <h3>时间与评分</h3><p>实际时薪为税后现金除以工作及通勤时数。按<a href="https://app.www.gov.cn/govdata/gov/202501/02/523227/article.html" target="_blank" rel="noreferrer">双休全年 248 天</a>，大小周加 26 天，单休加 52 天，再减年假。</p>
     <p>总包与结余以最高值为 100 分，结余有负值时全组平移至最低为零，同值同分。时间取最短工时与各自工时之比。其余三项个人评分乘 10。综合分按所选权重加权平均，保留一位小数。并列时同时推荐。</p>
-    <h3>数据保存在本机</h3><p>示例与个人方案独立保存。清除浏览器数据会丢失本地记录，请避免在公用电脑上填写真实信息。仅 GitHub Pages 正式域名加载 Umami 访问统计。导出文件包含薪酬和备注，请妥善保管。</p>`,
+    <h3>数据保存在本机</h3><p>示例与个人方案独立保存。清除浏览器数据会丢失本地记录，请避免在公用电脑上填写真实信息。正式站与 GitHub Pages 旧站加载 Umami 访问统计。导出文件包含薪酬和备注，请妥善保管。</p>`,
     back ? '<button id="help-back" class="btn" data-act="close">返回明细</button>' : '',
   )
 }
 
-function exportFile() {
-  const url = URL.createObjectURL(
-    new Blob([csv(ranked(), page === 'forecast', data.scenario)], { type: 'text/csv;charset=utf-8' }),
-  )
+function downloadFile(blob, filename) {
+  const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `Offer对比-${page === 'compare' ? '第' + data.year + '年' : '五年'}-${scenarios[data.scenario]}.csv`
+  a.download = filename
   document.body.append(a)
   a.click()
   a.remove()
-  notify('已开始下载' + a.download)
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function exportFile() {
+  const filename = `Offer对比-${page === 'compare' ? '第' + data.year + '年' : '五年'}-${scenarios[data.scenario]}.csv`
+  downloadFile(
+    new Blob([csv(ranked(), page === 'forecast', data.scenario)], { type: 'text/csv;charset=utf-8' }),
+    filename,
+  )
+  notify('已开始下载' + filename)
+}
+
+function transfer() {
+  const source = location.hostname === 'holynova.github.io'
+  const count = data.mine.length
+  panel(
+    '备份与迁移',
+    `
+    <p>可在不同浏览器或站点间迁移「我的方案」。仅包含已保存的 Offer，示例、草稿和评分偏好留在原浏览器。</p>
+    <p>文件含薪资与备注，未经加密，请妥善保管。导入在本机完成，会跳过重复项并保留已有方案。</p>
+    ${source ? '<p>下载备份后，在<a href="https://offer-compare.xiaosang.cc/" target="_blank" rel="noreferrer">新站</a>的「备份与迁移」中导入。</p>' : '<p>原来用过 GitHub Pages？到<a href="https://holynova.github.io/offer_compare/" target="_blank" rel="noreferrer">旧站</a>点击「我的方案」或「示例数据」，选择「备份与迁移」。</p>'}
+    <input type="file" hidden id="plan-file" accept=".json,application/json">
+    <p id="transfer-info" role="status"></p>`,
+    `${count ? `<button class="btn" data-act="backup">备份 ${count} 份方案</button>` : ''}<button class="btn brand-btn" data-act="import">导入备份</button>`,
+  )
+  const file = $('plan-file')
+  const info = $('transfer-info')
+  file.onchange = async () => {
+    const input = file.files[0]
+    if (!input) return
+    file.value = ''
+    try {
+      if (input.size > 128 * 1024) throw new Error('size')
+      const text = await input.text()
+      if (!file.isConnected || !dialog.open) return
+      sync()
+      const additions = readPlans(text, data.mine)
+      if (!valid({ ...data, mine: additions }) || !additions.every(validInput)) throw new Error('offer')
+      if (!additions.length) {
+        info.textContent = '备份里的方案已经存在，无需重复导入。'
+        return
+      }
+      if (additions.length + data.mine.length > 6) {
+        info.textContent = `已有 ${data.mine.length} 份，另有 ${additions.length} 份待导入，合计超过 6 份。原方案已保留。`
+        return
+      }
+      remember(data, 'mine', '导入')
+      data.mine.push(...additions.map((o) => ({ ...o, id: newId() })))
+      data.demo = false
+      dialog.close()
+      dialog.replaceChildren()
+      save(`已导入 ${additions.length} 份方案`, true)
+    } catch {
+      info.textContent = '无法读取，请选用 OfferLens 导出的 JSON 备份文件。'
+    }
+  }
 }
 
 function hideMenus() {
@@ -463,6 +525,19 @@ document.addEventListener('click', (event) => {
       break
     case 'help':
       help()
+      break
+    case 'transfer':
+      transfer()
+      break
+    case 'backup':
+      downloadFile(
+        new Blob([exportPlans(data.mine)], { type: 'application/json' }),
+        'OfferLens-我的方案.json',
+      )
+      $('transfer-info').textContent = '已开始下载备份。请妥善保管文件。'
+      break
+    case 'import':
+      $('plan-file').click()
       break
     case 'export':
       exportFile()

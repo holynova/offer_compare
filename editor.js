@@ -52,6 +52,17 @@ const plans = {
   首年全部: [100, 0, 0, 0, 0],
 }
 
+export function validInput(o) {
+  if (!['merge', 'auto'].includes(o.taxMode)) return false
+  if ((o.options || o.shares) && !o.price) return false
+  if (!ratings.every((k) => Number.isInteger(o[k]) && o[k] >= 1 && o[k] <= 10)) return false
+  return Object.entries(fields).every(([key, [, unit, max = 1e9, min = 0, step = 0.01]]) => {
+    if (choices[key]) return Object.hasOwn(choices[key], o[key])
+    if (unit === 'text') return o[key].length <= max
+    return o[key] >= min && o[key] <= max && (step !== 1 || Number.isInteger(o[key]))
+  })
+}
+
 function input(key, value, name) {
   const [label, unit, max = 1e9, min = 0, step = 0.01] = fields[key]
   const attr = `name="${key}" id="f-${key}"`

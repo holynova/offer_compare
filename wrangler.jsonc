@@ -1,0 +1,9 @@
+{
+  "name": "offer-compare",
+  "compatibility_date": "2026-12-27",
+  "workers_dev": false,
+  "preview_urls": false,
+  "build": { "command": "pnpm run build" },
+  "assets": { "directory": "./dist" },
+  "routes": [{ "pattern": "offer-compare.xiaosang.cc", "custom_domain": true }]
+}

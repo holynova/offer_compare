@@ -1,3 +1,4 @@
+import { checkTransfer } from './backup.js'
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
 import { chromium, webkit } from 'playwright'
@@ -264,7 +265,8 @@ async function check(browserType) {
     assert.match(await first.innerText(), /55.80/)
     assert.ok(await p.evaluate(() => Object.values(localStorage).includes('{broken')))
     await context.close()
-    await checkRecords(browser,base)
+    await checkRecords(browser, base)
+    await checkTransfer(browser, base)
     console.log(
       engine,
       '桌面、手机、情景、权重、归属、校验、保存、复制、删除、示例隔离、异常缓存恢复和两类 CSV 下载均通过',

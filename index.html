@@ -5,33 +5,34 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="theme-color" content="#f6f7fb">
     <meta name="description" content="比较中国大陆工作 Offer 的税后现金、股票与期权、通勤时薪、生活成本和五年收益。数据保存在本机。">
-    <link rel="canonical" href="https://holynova.github.io/offer_compare/">
+    <link rel="canonical" href="https://offer-compare.xiaosang.cc/">
     <meta property="og:type" content="website">
     <meta property="og:title" content="OfferLens · Offer 比较神器">
-    <meta property="og:url" content="https://holynova.github.io/offer_compare/">
+    <meta property="og:url" content="https://offer-compare.xiaosang.cc/">
     <meta property="og:description" content="月薪、年终奖、股票、期权和通勤，算清一份工作每年能留下多少钱。">
-    <meta property="og:image" content="https://holynova.github.io/offer_compare/screenshot.png">
+    <meta property="og:image" content="https://offer-compare.xiaosang.cc/screenshot.png">
     <title>OfferLens · Offer 比较神器</title>
     <link rel="icon" href="./assets/mark.svg">
-    <link rel="stylesheet" href="./styles.css?v=2.1.0">
+    <link rel="stylesheet" href="./styles.css?v=2.1.1">
     <script>
-      if (location.hostname === 'holynova.github.io') {
+      const productionHosts = ['offer-compare.xiaosang.cc', 'holynova.github.io']
+      if (productionHosts.includes(location.hostname)) {
         const analytics = document.createElement('script')
         analytics.src = 'https://cloud.umami.is/script.js'
         analytics.dataset.websiteId = 'e01c9f78-4607-4e60-b01c-77c8190b12b4'
-        analytics.dataset.domains = 'holynova.github.io'
+        analytics.dataset.domains = productionHosts.join(',')
         analytics.dataset.excludeSearch = 'true'
         analytics.dataset.excludeHash = 'true'
         document.head.append(analytics)
       }
     </script>
-    <script type="module" src="./app.js?v=2.1.0"></script>
+    <script type="module" src="./app.js?v=2.1.1"></script>
   </head>
   <body>
     <header id="header"></header>
     <main id="main"></main>
     <footer>
-      <span>OfferLens · Offer 比较神器</span>
+      <span>OfferLens · v2.1.1</span>
       <button data-act="help">计算说明</button>
       <a href="https://github.com/holynova/offer_compare" target="_blank" rel="noreferrer">GitHub</a>
     </footer>
