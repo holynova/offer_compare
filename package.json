@@ -1,6 +1,6 @@
 {
   "name": "offer_compare",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "type": "module",
   "private": true,
   "description": "中国大陆 Offer 薪酬与工作体验比较工具",

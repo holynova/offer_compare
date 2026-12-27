@@ -1,4 +1,4 @@
-import { calculate, dimensions, scenarios } from './finance.js'
+import { calculate, dimensions, presets, scenarios } from './finance.js'
 import { control, esc, icon, logo, number, offerLabel, palette, segment, wan, yuan } from './ui.js'
 import { radar } from './charts.js'
 
@@ -29,14 +29,20 @@ const metrics = {
     ['授予股票总值', (r) => r.grantValue],
     ['股价变动假设', (r) => r.offer.stockChange + '%'],
     ['折算汇率', (r) => r.offer.fx + ' 元/' + r.offer.currency],
-    ['当年归属比例', (r) => r.offer.vest[r.year - 1] + '%'],
+    [
+      '当年归属比例',
+      (r) => (r.offer.grant || r.offer.shares || r.offer.options ? r.offer.vest[r.year - 1] + '%' : '—'),
+    ],
     ['归属股票估值', (r) => r.rsu, 1],
     ['授予期权总量', (r) => number(r.offer.options) + ' 份'],
     ['参考单价', (r) => r.offer.price + ' ' + r.offer.currency],
     ['行权价', (r) => r.offer.strike + ' ' + r.offer.currency],
     ['当年行权成本', (r) => r.offer.strike * r.offer.options * r.vested * r.offer.fx],
     ['行权净价差合计', (r) => r.potential],
-    ['预期兑现概率', (r) => r.offer.chance + '%'],
+    [
+      '期权兑现概率',
+      (r) => (r.scenario === 'high' ? 100 : r.scenario === 'floor' ? 0 : r.offer.chance) + '%',
+    ],
     ['期权期望值', (r) => r.option, 1],
     ['当年权益估值', (r) => r.equity, 1],
     ['权益占总包', (r) => (r.gross ? (r.equity / r.gross) * 100 : 0).toFixed(1) + '%'],
@@ -51,7 +57,7 @@ const metrics = {
     ['单程通勤', (r) => r.offer.commute, -1, (n) => n + ' 分钟'],
     ['带薪年假', (r) => r.offer.leave, 1, (n) => n + ' 天'],
     ['年占用时间', (r) => r.time, -1, (n) => number(n) + ' 小时'],
-    ['含通勤时薪', (r) => r.hourly, 1],
+    ['实际时薪', (r) => r.hourly, 1],
     ['月租金', (r) => r.offer.rent, -1],
     ['其他月支出', (r) => r.offer.expense, -1],
     ['月均现金结余', (r) => r.free / 12, 1],
@@ -69,26 +75,28 @@ function shock(row, ratio) {
   return calculate({ ...row.offer, stockChange }, row.year, row.scenario).gross
 }
 
-function card(row, i, count) {
+function card(rows, i, count) {
+  const row = rows[i]
   const { offer, score, gross, fixed, bonus, sign, equity, net, hourly, year } = row
   const parts = [
     ['固定薪资', fixed],
-    ['奖金', bonus + sign],
-    ['股票期权', equity],
+    ...(rows.some((r) => r.bonus || r.sign) ? [['奖金', bonus + sign]] : []),
+    ...(rows.some((r) => r.equity) ? [['股权', equity]] : []),
   ]
   const tone = palette[i]
-  const name = esc(offer.company)
+  const label = offerLabel(rows, i)
+  const name = esc(label)
   return `<article class="card panel ${row.best ? 'winner' : ''}" style="--tone:${tone}" data-index="${i}">
     <div class="card-top">
       ${logo(offer, i)}
       <div class="identity">
         <div><h2 title="${name}">${name}</h2>${row.best ? `<span class="medal">${icon('trophy', 13)}${count > 1 ? '并列推荐' : '综合推荐'}</span>` : ''}</div>
-        <p>${esc([offer.city, offer.role].filter(Boolean).join(' · ') || '未填写城市和岗位')}</p>
+        <p>${esc([offer.city, offer.role].filter(Boolean).join(' · ') || offer.months + ' 薪 · ' + workweek[offer.days])}</p>
       </div>
-      ${control('edit', 'pencil', '编辑' + offer.company)}
-      ${control('more', 'ellipsis', '更多操作 · ' + offer.company, 'aria-expanded="false"')}
+      ${control('edit', 'pencil', '编辑' + label)}
+      ${control('more', 'ellipsis', '更多操作 · ' + label, 'aria-expanded="false"')}
       <div class="menu" hidden>
-        <button data-act="duplicate">${icon('copy')}复制一份</button>
+        ${rows.length < 6 ? `<button data-act="duplicate">${icon('copy')}复制一份</button>` : ''}
         <button class="danger" data-act="delete">${icon('trash-2')}删除</button>
       </div>
     </div>
@@ -96,10 +104,14 @@ function card(row, i, count) {
       <div><button class="caption" data-act="breakdown">${year === 1 ? '首年' : '第 ' + year + ' 年'}税前总包 ${icon('info', 14)}</button>
         <button class="total" data-act="breakdown" aria-label="${name}总包明细"><span>¥</span>${wan(gross)}<small>万</small></button>
       </div>
-      <button class="ring" data-act="preferences" aria-label="${name}综合评分 ${score}，调整权重">
+      ${
+        rows.length > 1
+          ? `<button class="ring" data-act="preferences" aria-label="${name}综合评分 ${score}，调整权重">
         <svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="32" stroke="#edf0f6"/><circle cx="36" cy="36" r="32" pathLength="100" stroke="var(--tone)" stroke-dasharray="${score} 100" stroke-linecap="round" transform="rotate(-90 36 36)"/></svg>
         <strong>${score.toFixed(1)}</strong><span>综合分</span>
-      </button>
+      </button>`
+          : ''
+      }
     </div>
     <button class="composition" data-act="breakdown" aria-label="${name}薪酬构成">
       <span class="bar">${parts.map(([part, n]) => (n ? `<i title="${part} ${yuan(n)}" style="flex:${n};background:var(--${part})"></i>` : '')).join('')}</span>
@@ -111,9 +123,43 @@ function card(row, i, count) {
 
 export function comparison(rows, tab, weights) {
   const best = rows.filter((r) => r.best)
+  const has = (...keys) => rows.some((r) => keys.some((k) => r.offer[k]))
+  const visibleTabs = { ...categories }
+  const single = rows.length === 1
+  if (!has('grant', 'shares', 'options')) delete visibleTabs.equity
+  if (single) delete visibleTabs.score
+  const hidden = new Set()
+  if (!has('options'))
+    for (const k of [
+      '授予期权总量',
+      '行权价',
+      '当年行权成本',
+      '行权净价差合计',
+      '期权兑现概率',
+      '期权期望值',
+    ])
+      hidden.add(k)
+  if (!has('grant', 'shares')) for (const k of ['授予股票总值', '归属股票估值']) hidden.add(k)
+  if (!has('shares', 'options')) hidden.add('参考单价')
+  if (rows.every((r) => r.offer.currency === 'CNY')) hidden.add('折算汇率')
+  if (!has('bonus') || rows[0].scenario === 'floor') hidden.add('年终奖计税')
+  if (!has('rent', 'expense')) hidden.add('年现金结余')
+  for (const [id, key] of [
+    ['城市', 'city'],
+    ['备注', 'note'],
+    ['月租金', 'rent'],
+    ['其他月支出', 'expense'],
+    ['单位公积金', 'employerFund'],
+  ])
+    if (!has(key)) hidden.add(id)
   const tableRows = metrics[tab]
     .map(([label, get, order, show], k) => {
       const values = rows.map(get)
+      if (
+        hidden.has(label) ||
+        (['浮动年终奖', '签字费', '股票和期权估值'].includes(label) && values.every((n) => !n))
+      )
+        return ''
       const texts = values.map((v) => (show ? show(v) : typeof v === 'number' ? yuan(v) : v))
       const highlight = order && new Set(texts).size > 1
       const goal = highlight && (order === 1 ? Math.max(...values) : Math.min(...values))
@@ -129,10 +175,13 @@ export function comparison(rows, tab, weights) {
         .join('')}</tr>`
     })
     .join('')
-  return `<div class="cards">${rows.map((r, i) => card(r, i, best.length)).join('')}</div>
+  const preset = Object.keys(presets).find((k) => String(presets[k]) === String(weights)) || '自定义'
+  return `<div class="${single ? 'solo' : 'comparison'}">
+  ${single ? '' : insight(rows, preset)}
+  <div class="cards">${rows.map((r, i) => card(rows, i, best.length)).join('')}${single ? '<p class="muted">再添加一份 Offer，即可查看推荐和差额。</p>' : ''}</div>
     <div class="lower">
       <section class="panel details">
-        <div class="heading"><h2>逐项对比</h2>${segment('tab', categories, tab, '明细分类')}</div>
+        <div class="heading"><h2>${single ? '收入与生活' : '逐项对比'}</h2>${segment('tab', visibleTabs, tab, '明细分类')}</div>
         <div class="scroll"><table style="--count:${rows.length}">
         <thead><tr><th>对比项</th>${rows.map((r, i) => `<th><span class="company" style="--tone:${palette[i]}">${esc(offerLabel(rows, i))}</span></th>`).join('')}</tr></thead>
         <tbody>${tableRows}</tbody></table></div>
@@ -148,13 +197,21 @@ export function comparison(rows, tab, weights) {
           }[tab]
         }</p>
       </section>
-      <aside>${radar(rows)}${insight(rows)}</aside>
-    </div>`
+      ${single ? '' : `<aside>${radar(rows)}${risks(rows)}</aside>`}
+    </div></div>`
 }
 
-function insight(rows) {
-  if (rows.length === 1)
-    return '<section class="panel insight">再添加一份 Offer，查看综合推荐和差额。</section>'
+function risks(rows) {
+  if (!rows.some((r) => r.equity)) return ''
+  const safest = rows.reduce((a, b) => (a.cash >= b.cash ? a : b))
+  const winner = rows.find((r) => r.best)
+  const index = rows.indexOf(winner)
+  return `<section class="panel insight"><h2>${icon('lightbulb', 18)}如果股权无法兑现</h2>
+    <p>只看税前现金，<b>${esc(offerLabel(rows, rows.indexOf(safest)))}</b> 最高，全年 ${yuan(safest.cash)}。${winner.equity ? `${esc(offerLabel(rows, index))} 的总包里有 ${yuan(winner.equity)} 来自股权。` : ''}</p>
+    <button class="link" data-act="shock">查看股价涨跌影响</button></section>`
+}
+
+function insight(rows, preset) {
   const [first, second] = rows
     .map((r, i) => ({ ...r, name: esc(offerLabel(rows, i)) }))
     .sort((a, b) => b.score - a.score)
@@ -165,10 +222,22 @@ function insight(rows) {
   const direction =
     first.score === second.score ? '与下一名并列' : '领先 ' + (first.score - second.score).toFixed(1) + ' 分'
   const hrs = Math.round(Math.abs(first.time - second.time))
-  return `<section class="panel insight"><h2>${icon('lightbulb', 18)}选择参考</h2>
-    <p>按当前权重，<b>${first.name}</b> ${direction}。和 ${second.name} 相比，年现金结余${delta(first.free, second.free)}，每年工作和通勤${hrs ? (first.time > second.time ? '多' : '少') + number(hrs) + ' 小时' : '用时相同'}。</p>
-    ${first.equity ? `<p>如果权益无法变现，${first.name} 的税前总包将减少 ${yuan(first.equity)}。签约前确认归属日期和离职条款。</p>` : ''}
-  </section>`
+  const costs = [
+    ['rent', '房租'],
+    ['expense', '其他支出'],
+  ].filter(([key]) => rows.some((r) => r.offer[key]))
+  const gaps = rows.flatMap(({ offer }, i) => {
+    const missing = costs.filter(([key]) => !offer[key])
+    if (!missing.length) return []
+    return [
+      `<span>${esc(offerLabel(rows, i))} 的${missing.map(([, label]) => label).join('和')}按 0 元计算。<button class="link" data-act="costs" data-index="${i}" data-key="${missing[0][0]}">核对支出</button></span>`,
+    ]
+  })
+  return `<div class="takeaway">
+    <button class="link" data-act="preferences">${icon('sliders-horizontal', 15)}${preset}偏好</button>
+    <p><b>${first.name}</b> ${direction}。和 ${second.name} 相比，${costs.length ? '年现金结余' : '税后现金'}${delta(first.free, second.free)}，每年工作和通勤${hrs ? (first.time > second.time ? '多' : '少') + number(hrs) + ' 小时' : '用时相同'}。</p>
+    </div>
+    ${gaps.length ? `<p class="cost-note">${gaps.join(' ')}</p>` : ''}`
 }
 
 export function csv(rows, forecast, scenario) {
@@ -181,7 +250,8 @@ export function csv(rows, forecast, scenario) {
     ['岗位', ...rows.map((r) => r.offer.role)],
   ]
   if (!forecast) {
-    for (const [label, get, , show] of Object.values(metrics).flat()) {
+    const groups = rows.length > 1 ? Object.values(metrics) : [metrics.income, metrics.equity, metrics.life]
+    for (const [label, get, , show] of groups.flat()) {
       data.push([
         label,
         ...rows.map((r) => {

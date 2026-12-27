@@ -13,7 +13,7 @@ export function radar(rows) {
   const polygon = (points) => dimensions.map((_, i) => pos(i, points[i] / 100).join(',')).join(' ')
   return `<section class="panel radar">
     <div class="heading"><h2>多维评分</h2>
-      <button class="link" data-act="preferences">${icon('sliders-horizontal', 15)}调整权重</button>
+      <button class="link" data-act="preferences">${icon('sliders-horizontal', 15)}评分偏好</button>
     </div>
     <svg viewBox="0 0 350 270" class="plot" role="img" aria-label="各 Offer 六维得分，明细见逐项对比的综合评分">
       ${[100, 80, 60, 40, 20].map((v, i) => `<polygon fill="${i % 2 ? '#fff' : '#f7f9fd'}" stroke="#dce2ec" points="${polygon(dimensions.map(() => v))}"/>`).join('')}
@@ -44,6 +44,9 @@ export function radar(rows) {
 const series = { gross: '税前总包', net: '税后现金', free: '现金结余', equity: '归属权益' }
 
 export function forecast(rows, scenario, metric) {
+  const available = { ...series }
+  if (!rows.some(({ offer: o }) => o.grant || o.shares || o.options)) delete available.equity
+  if (!rows.some(({ offer: o }) => o.rent || o.expense)) delete available.free
   const years = [1, 2, 3, 4, 5]
   const values = rows.map((r) => years.map((y) => calculate(r.offer, y, scenario)[metric]))
   const totals = values.map((group) => group.reduce((sum, amount) => sum + amount, 0))
@@ -62,7 +65,7 @@ export function forecast(rows, scenario, metric) {
   const x = (i) => 92 + (i * span) / 4
   const y = (n) => 294 - ((n / unit - bottom) / count) * 264
   return `<section class="panel forecast">
-    <div class="heading"><h2>五年${series[metric]} <small>单位 · 万元</small></h2>${segment('metric', series, metric, '收益指标')}</div>
+    <div class="heading"><h2>五年${series[metric]} <small>单位 · 万元</small></h2>${segment('metric', available, metric, '收益指标')}</div>
     <div class="scroll"><svg viewBox="0 0 ${width} 350" class="plot" role="img" aria-label="五年${series[metric]}趋势，逐年金额见下表">
       ${grid.map((n) => `<path stroke="#d8dfec" stroke-dasharray="4 4" d="M92 ${y(n)}h${span}"/><text x="72" y="${y(n) + 5}" text-anchor="end">${+(n / 10000).toPrecision(4)}</text>`).join('')}
       ${years.map((v, i) => `<text x="${x(i)}" y="330" text-anchor="middle">第 ${v} 年</text>`).join('')}

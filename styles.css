@@ -8,7 +8,7 @@
   --brand: #345af0;
   --固定薪资: #4b70f6;
   --奖金: #22bda5;
-  --股票期权: #f9b349;
+  --股权: #f9b349;
   font: 14px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
@@ -188,10 +188,7 @@ details[open] summary .icon:last-child { transform:rotate(180deg) }
 input::placeholder { color:#939db0 }
 .full { grid-column:1/-1 }
 .vest { border-top:1px solid var(--line); padding-top:16px; font-size:13px }
-.vest output { float:right; font-size:12px }
-.schedules,.years { display:flex; gap:8px; margin-top:12px; color:var(--muted); font-size:12px }
-.schedules { flex-wrap:wrap }
-.schedules button { color:var(--brand); background:#eef2ff; padding:4px 8px; border-radius:6px }
+.years { display:flex; gap:8px; margin-top:12px; color:var(--muted); font-size:12px }
 .years input { padding:0 22px 0 7px; margin-top:4px }
 .years .numeric span { right:7px }
 #estimate { font-size:12px; color:var(--muted); margin-right:auto }
@@ -301,8 +298,6 @@ input::placeholder { color:#939db0 }
   .years { gap:4px }
   .years input { padding-left:4px; padding-right:15px; font-size:13px }
   .years .numeric span { right:3px }
-  .schedules { gap:4px }
-  .schedules button { padding:4px 6px }
   #estimate b { font-size:12px }
   #prefs .seg button { font-size:12px }
   footer { gap:12px; font-size:11px }
@@ -334,3 +329,81 @@ input::placeholder { color:#939db0 }
   .key { font-size:11px; gap:3px }
   .split strong { font-size:12px }
 }
+
+/* 快速录入、上下文提示与可撤销操作 */
+body:has(dialog[open]) { overflow:hidden }
+dialog { scroll-padding:76px 0 95px; overscroll-behavior:contain }
+.dialog-head .space-label { margin:0 auto 0 0; font-size:12px; color:var(--muted) }
+#editor .salary-hint { margin:7px 0 15px }
+#editor summary small { margin-left:auto; font-size:12px; color:var(--muted); font-weight:400; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#editor summary span { flex-shrink:0 }
+#editor summary small+.icon { margin-left:0 }
+#editor #tax-row { margin-top:15px }
+#editor #tax-info:not(:empty) { margin-top:7px; color:#00765e }
+.check,.toggles,#restored,.tools .history,.takeaway { display:flex; align-items:center; gap:8px }
+.check { cursor:pointer; font-size:13px; min-height:32px }
+.check input { width:17px; height:17px; accent-color:var(--brand); margin:0 }
+.toggles { gap:25px }
+.toggles label { padding:3px 12px; border:1px solid var(--stroke); border-radius:8px }
+.toggles label:has(:checked) { border-color:#99afff; background:#f0f4ff; color:#264dcc }
+#equity-fields { margin-top:16px }
+#equity-fields .numeric input { padding-right:64px }
+#equity-fields .numeric span { right:7px }
+#equity-info { background:#f3f6fd; padding:9px 12px; border-radius:8px; color:#50607c }
+#option-info { margin-top:-6px }
+.vest select { font-size:14px; padding:7px 10px; margin-left:14px; background:white; border:1px solid var(--stroke); border-radius:8px }
+.vest .muted { margin-top:8px }
+.vest .error { color:#c63244 }
+.range output { width:39px }
+#restored { margin:14px 0 0; font-size:13px; color:var(--muted); justify-content:space-between }
+#restored [data-key=confirm] { color:#c63244 }
+#message.visible { pointer-events:auto; display:flex; align-items:center; gap:18px; font-size:13px; padding:8px 16px }
+#message button { color:#bfceff; min-height:28px; font-weight:600; flex-shrink:0 }
+.history { white-space:nowrap; min-height:33px }
+.history[data-act=redo] svg { transform:scaleX(-1) }
+.takeaway { margin:-5px 0 19px; color:#53617a; font-size:14px; line-height:1.7; gap:12px; overflow-wrap:anywhere }
+.takeaway .link { flex-shrink:0; font-weight:600; padding-right:12px; border-right:1px solid #dce1eb }
+.takeaway b { color:var(--ink) }
+.insight .link { margin-top:12px }
+.solo { display:grid; grid-template-columns:minmax(330px,1fr) minmax(0,1.8fr); align-items:start; gap:20px }
+.solo .lower { margin:0; grid-template-columns:minmax(0,1fr) }
+.solo .cards { gap:12px }
+.solo .cards>p { text-align:center }
+.btn:active,.menu button:active,.icon-btn:active { transform:translateY(1px) }
+@media(max-width:1100px) {
+  .navbar:has(.history) .privacy { display:none }
+  .navbar:has(.history) nav { margin-left:22px; gap:16px }
+}
+@media(max-width:900px) {
+  .history span { display:none }
+  .tools .history { width:26px; justify-content:center }
+  .tools:has(.history) { gap:8px }
+  .solo { grid-template-columns:minmax(0,1fr) }
+}
+@media(max-width:760px) {
+  .navbar:has(.history) nav { margin-left:0; gap:6px }
+  nav:has(>:nth-child(2):last-child) { justify-content:flex-start; gap:32px!important }
+  .navbar:not(:has(nav)) { padding-block:14px }
+  .takeaway { display:block; font-size:13px; margin:0 0 14px }
+  .takeaway .link { display:inline-flex; vertical-align:middle; margin-right:7px; padding-right:8px }
+  .takeaway p { display:inline }
+  .actions .limit { grid-area:1/2; justify-self:end; font-size:11px }
+  #editor summary small { font-size:11px }
+  #editor summary { gap:6px }
+  #editor .dialog-actions { flex-wrap:wrap }
+  #estimate { flex:1 1 130px; overflow-wrap:anywhere }
+  #equity-fields .numeric input { padding-right:52px }
+  #equity-fields .numeric span { font-size:11px }
+  .tools:has(.history) .btn { font-size:0; padding-inline:9px }
+  .tools:has(.history) .btn .icon { margin:0 }
+  #editor .field input { font-size:16px }
+}
+@media(max-width:380px) {
+  .navbar:has(.history) .brand { font-size:17px; gap:5px }
+  .tools:has(.history) { gap:6px }
+  #estimate { flex-basis:100% }
+  #editor .dialog-actions .btn { flex:1 }
+  .years input { padding-left:3px }
+}
+
+.cost-note { margin:-8px 0 16px; font-size:13px; color:#885510; line-height:1.7; overflow-wrap:anywhere }

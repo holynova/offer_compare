@@ -33,14 +33,14 @@ export function logo(o, index) {
 }
 
 export function control(action, symbol, title, extra = '') {
-  return `<button class="icon-btn" data-act="${action}" ${extra} aria-label="${esc(title)}" title="${esc(title)}">${icon(symbol)}</button>`
+  return `<button type="button" class="icon-btn" data-act="${action}" ${extra} aria-label="${esc(title)}" title="${esc(title)}">${icon(symbol)}</button>`
 }
 
 export function segment(action, choices, active, label) {
   return `<div class="seg" role="group" aria-label="${label}">${Object.entries(choices)
     .map(
       ([key, text]) =>
-        `<button aria-pressed="${key === String(active)}" data-act="${action}" data-key="${key}">${text}</button>`,
+        `<button type="button" aria-pressed="${key === String(active)}" data-act="${action}" data-key="${key}">${text}</button>`,
     )
     .join('')}</div>`
 }
